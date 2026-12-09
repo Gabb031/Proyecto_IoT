@@ -1,0 +1,20 @@
+{
+  "name": "acceso-iot-backend",
+  "version": "1.0.0",
+  "description": "Backend de Control de Accesos IoT con ESP32, MySQL y Telegram",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "mysql2": "^3.26.1"
+  }
+}
