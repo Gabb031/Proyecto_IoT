@@ -486,6 +486,7 @@ app.get('/api/usuarios', verificarApiKey, async (req, res) => {
             `SELECT
                 u.id,
                 u.nombre,
+                u.documento,
                 u.rol_id,
                 r.nombre_rol,
                 u.activo
@@ -510,6 +511,10 @@ app.get('/api/usuarios', verificarApiKey, async (req, res) => {
 
 app.post('/api/usuarios', verificarApiKey, async (req, res) => {
     const nombre = String(req.body.nombre || '').trim();
+    const documentoRaw = req.body.documento;
+    const documento = documentoRaw === undefined || documentoRaw === null || String(documentoRaw).trim() === ''
+        ? null
+        : String(documentoRaw).trim().slice(0, 20);
     const rolId = req.body.rol_id === '' || req.body.rol_id === undefined || req.body.rol_id === null
         ? null
         : Number(req.body.rol_id);
@@ -531,8 +536,8 @@ app.post('/api/usuarios', verificarApiKey, async (req, res) => {
 
     try {
         const [result] = await db.execute(
-            'INSERT INTO usuarios (nombre, rol_id, activo) VALUES (?, ?, ?)',
-            [nombre, rolId, activo]
+            'INSERT INTO usuarios (nombre, documento, rol_id, activo) VALUES (?, ?, ?, ?)',
+            [nombre, documento, rolId, activo]
         );
 
         return res.status(201).json({
@@ -542,6 +547,12 @@ app.post('/api/usuarios', verificarApiKey, async (req, res) => {
         });
     } catch (error) {
         console.error('Error al crear usuario:', error.message);
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({
+                status: 'error',
+                mensaje: 'Ya existe un usuario con ese documento'
+            });
+        }
         return res.status(500).json({
             status: 'error',
             mensaje: 'Error al crear el usuario en la base de datos'
