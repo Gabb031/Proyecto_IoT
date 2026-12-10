@@ -373,6 +373,7 @@
 
         <form id="formCrearUsuario" class="inline-form">
           <input id="nuevoUsuarioNombre" type="text" placeholder="Nombre del usuario" required />
+          <input id="nuevoUsuarioDocumento" type="text" maxlength="20" placeholder="Documento (ej: 123456789)" style="width: 190px;" />
           <select id="nuevoUsuarioRol">
             <option value="">Sin rol</option>
           </select>
@@ -389,13 +390,14 @@
               <tr>
                 <th>ID</th>
                 <th>Nombre</th>
+                <th>Documento</th>
                 <th>Rol</th>
                 <th>Estado</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody id="tablaUsuarios">
-              <tr><td colspan="5" class="sub">Cargando usuarios...</td></tr>
+              <tr><td colspan="6" class="sub">Cargando usuarios...</td></tr>
             </tbody>
           </table>
         </div>
@@ -611,7 +613,7 @@
     function renderUsuarios() {
       const tbody = document.getElementById('tablaUsuarios');
       if (!usuariosCache.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="sub">No hay usuarios registrados.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="sub">No hay usuarios registrados.</td></tr>';
         return;
       }
 
@@ -634,6 +636,7 @@
           <tr>
             <td>${u.id}</td>
             <td>${u.nombre}</td>
+            <td>${u.documento ? `<span class="uid-code">${u.documento}</span>` : '<span class="sub">-</span>'}</td>
             <td>
               <select onchange="cambiarRolUsuario(${u.id}, this.value)">
                 ${opcionesRol}
@@ -809,16 +812,19 @@
       e.preventDefault();
       try {
         const nombre = document.getElementById('nuevoUsuarioNombre').value.trim();
+        const documentoVal = document.getElementById('nuevoUsuarioDocumento').value.trim();
+        const documento = documentoVal === '' ? null : documentoVal.slice(0, 20);
         const rolVal = document.getElementById('nuevoUsuarioRol').value;
         const rol_id = rolVal === '' ? null : Number(rolVal);
         const activo = Number(document.getElementById('nuevoUsuarioEstado').value);
 
         const res = await apiFetch('/api/usuarios', {
           method: 'POST',
-          body: JSON.stringify({ nombre, rol_id, activo })
+          body: JSON.stringify({ nombre, documento, rol_id, activo })
         });
 
         document.getElementById('nuevoUsuarioNombre').value = '';
+        document.getElementById('nuevoUsuarioDocumento').value = '';
         document.getElementById('nuevoUsuarioRol').value = '';
         mostrarAviso(res.mensaje || 'Usuario creado.', 'ok');
         await cargarUsuarios();
