@@ -1,553 +1,1619 @@
-﻿<!DOCTYPE html>
-<html lang="es">
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control de Accesos IoT</title>
+  <title>AccessGuard IoT — Control de Accesos & Telemetría</title>
   <style>
+    /* ==========================================================================
+       DESIGN TOKENS & TEMAS (OSCURO EJECUTIVO / CLARO CORPORATIVO)
+       ========================================================================== */
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #162032;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --transition: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #090d16;
+      --bg-sidebar: #0e1422;
+      --bg-surface: #131b2e;
+      --bg-surface-2: #19233c;
+      --bg-input: #0c1220;
+      --border: #23304d;
+      --border-strong: #33456e;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
       --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-fg: #041e2e;
+      --accent-soft: rgba(56, 189, 248, 0.12);
       --ok: #22c55e;
-      --ok-bg: rgba(34, 197, 94, 0.14);
+      --ok-soft: rgba(34, 197, 94, 0.14);
       --warn: #f59e0b;
-      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-soft: rgba(245, 158, 11, 0.14);
       --err: #ef4444;
-      --err-bg: rgba(239, 68, 68, 0.14);
+      --err-soft: rgba(239, 68, 68, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 20px 45px rgba(0, 0, 0, 0.55);
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-sidebar: #ffffff;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #f8fafc;
+      --bg-input: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --err: #dc2626;
+      --err-soft: rgba(220, 38, 38, 0.12);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.14);
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      padding: 24px;
-      line-height: 1.45;
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      transition: background-color var(--transition), color var(--transition);
+      overflow-x: hidden;
     }
 
     .hidden {
       display: none !important;
     }
 
-    /* Vista de Login previa */
-    .login-wrap {
-      min-height: calc(100vh - 48px);
-      display: grid;
-      place-items: center;
-    }
-
-    .login-card {
-      width: 100%;
-      max-width: 400px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 28px;
-    }
-
-    .login-card h1 {
-      font-size: 1.35rem;
-      margin-bottom: 6px;
-    }
-
-    .login-card p {
-      color: var(--muted);
-      font-size: 0.9rem;
-      margin-bottom: 20px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-
-    .field label {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    /* Vista del Dashboard */
-    .container {
-      max-width: 1240px;
-      margin: 0 auto;
-    }
-
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    h1 {
-      font-size: 1.5rem;
-      font-weight: 700;
-    }
-
-    .sub {
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .header-actions, .inline-form {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .inline-form {
-      margin-bottom: 14px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-    }
-
+    /* ==========================================================================
+       CONTROLES DE FORMULARIO Y BOTONES
+       ========================================================================== */
     input, select, button {
-      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      padding: 8px 12px;
-      font-size: 0.9rem;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      padding: 9px 12px;
+      transition: all var(--transition);
     }
 
     input:focus, select:focus {
-      outline: 2px solid var(--accent);
-      border-color: transparent;
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
     button {
       cursor: pointer;
       font-weight: 600;
-      transition: opacity 0.15s ease, transform 0.08s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: var(--bg-surface-2);
     }
 
     button:hover {
-      opacity: 0.92;
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
     }
 
     button:active {
-      transform: scale(0.98);
+      transform: translateY(0);
     }
 
     .btn-primary {
       background: var(--accent);
-      color: #082f49;
+      color: var(--accent-fg);
       border-color: var(--accent);
     }
 
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+    }
+
     .btn-ok {
-      background: var(--ok-bg);
+      background: var(--ok-soft);
       color: var(--ok);
-      border-color: rgba(34, 197, 94, 0.35);
+      border-color: rgba(34, 197, 94, 0.3);
     }
 
     .btn-warn {
-      background: var(--warn-bg);
+      background: var(--warn-soft);
       color: var(--warn);
-      border-color: rgba(245, 158, 11, 0.35);
+      border-color: rgba(245, 158, 11, 0.3);
     }
 
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 14px;
-      margin-bottom: 24px;
+    .btn-err {
+      background: var(--err-soft);
+      color: var(--err);
+      border-color: rgba(239, 68, 68, 0.3);
     }
 
-    .stat-card {
-      background: var(--card);
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    /* ==========================================================================
+       VISTA DE AUTENTICACIÓN (LOGIN)
+       ========================================================================== */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      position: relative;
+      background-image:
+        radial-gradient(circle at 15% 20%, var(--accent-soft), transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(34, 197, 94, 0.08), transparent 35%);
+    }
+
+    .login-top-bar {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .login-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-lg);
     }
 
-    .stat-label {
-      color: var(--muted);
-      font-size: 0.82rem;
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .login-box h2 {
+      font-size: 1.15rem;
       margin-bottom: 6px;
     }
 
-    .stat-val {
-      font-size: 1.6rem;
+    .login-desc {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrap input {
+      width: 100%;
+      padding-right: 42px;
+    }
+
+    .toggle-pass {
+      position: absolute;
+      right: 6px;
+      padding: 5px 8px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+    }
+
+    .login-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .login-divider::before,
+    .login-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .login-footer-note {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       LAYOUT PRINCIPAL DEL DASHBOARD (SIDEBAR + MAIN)
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 268px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 30;
+      transition: transform var(--transition), background-color var(--transition);
+    }
+
+    .sidebar-header {
+      padding: 0 8px 18px 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .nav-section-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      padding: 8px 12px 6px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .nav-item {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 500;
+      text-align: left;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      transform: none;
+    }
+
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.25);
+      font-weight: 600;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .env-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+      display: inline-block;
+    }
+
+    .dot-demo {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 8px var(--warn);
+      display: inline-block;
+    }
+
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 66px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      padding: 8px;
+    }
+
+    .page-title-wrap h1 {
+      font-size: 1.12rem;
       font-weight: 700;
     }
 
-    .grid-2 {
+    .page-title-wrap p {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .session-timer {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .content-wrap {
+      padding: 24px;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+
+    /* ==========================================================================
+       TARJETAS KPI, PANELES, GRÁFICAS Y TABLAS
+       ========================================================================== */
+    .kpi-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-foot {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .grid-analytics {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
       gap: 20px;
+      margin-bottom: 22px;
     }
 
     .panel {
-      background: var(--card);
+      background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
     }
 
-    .panel-head {
+    .panel-header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
 
-    .panel h2 {
-      font-size: 1.1rem;
+    .panel-title {
+      font-size: 1.02rem;
+      font-weight: 700;
     }
 
-    .filters {
+    .panel-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
     }
 
-    .table-wrap {
+    .form-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .consent-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .consent-box input[type="checkbox"] {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--accent);
+      text-decoration: underline;
+      font-size: inherit;
+      font-weight: 600;
+      display: inline;
+    }
+
+    .link-btn:hover {
+      transform: none;
+      opacity: 0.85;
+    }
+
+    .table-responsive {
       overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9rem;
+      font-size: 0.87rem;
     }
 
     th, td {
       text-align: left;
-      padding: 10px 12px;
+      padding: 11px 14px;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
 
     th {
-      color: var(--muted);
-      font-size: 0.8rem;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--bg-surface-2);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--accent);
     }
 
     .badge {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-    }
-
-    .b-ok {
-      background: var(--ok-bg);
-      color: var(--ok);
-    }
-
-    .b-err {
-      background: var(--err-bg);
-      color: var(--err);
-    }
-
-    .b-warn {
-      background: var(--warn-bg);
-      color: var(--warn);
-    }
-
-    .status-msg {
-      margin-bottom: 16px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      display: none;
-    }
-
-    .status-msg.show {
-      display: block;
-    }
-
-    .status-msg.ok {
-      background: var(--ok-bg);
-      color: var(--ok);
-      border: 1px solid rgba(34, 197, 94, 0.35);
-    }
-
-    .status-msg.err {
-      background: var(--err-bg);
-      color: var(--err);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-    }
-
-    .actions {
-      display: flex;
-      gap: 6px;
+      display: inline-flex;
       align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
     }
 
-    .uid-code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-weight: 600;
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .badge-err { background: var(--err-soft); color: var(--err); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-info { background: var(--accent-soft); color: var(--accent); }
+
+    /* ==========================================================================
+       ECOSISTEMA & GRÁFICA SVG
+       ========================================================================== */
+    .node-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .node-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .node-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .node-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .node-detail {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .chart-container {
+      width: 100%;
+      height: 230px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 18px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    /* ==========================================================================
+       SECCIÓN SEGURIDAD, VINCULACIÓN Y LEGAL (LEY 1581)
+       ========================================================================== */
+    .sec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .sec-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+    }
+
+    .sec-card h3 {
+      font-size: 0.94rem;
+      margin-bottom: 6px;
       color: var(--accent);
+    }
+
+    .sec-card p, .legal-doc p, .legal-doc li {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .legal-doc ul {
+      padding-left: 20px;
+      margin-bottom: 12px;
+    }
+
+    /* ==========================================================================
+       TOAST NOTIFICATIONS & MODALES
+       ========================================================================== */
+    .toast-stack {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 380px;
+    }
+
+    .toast {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      font-size: 0.86rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: slideIn 0.2s ease;
+    }
+
+    .toast.ok { border-left: 4px solid var(--ok); }
+    .toast.err { border-left: 4px solid var(--err); }
+    .toast.warn { border-left: 4px solid var(--warn); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      z-index: 90;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .app-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 25;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE DESIGN
+       ========================================================================== */
+    @media (max-width: 980px) {
+      .grid-analytics {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .sidebar-overlay.open {
+        display: block;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+      .topbar {
+        padding: 0 14px;
+      }
+      .content-wrap {
+        padding: 16px;
+      }
+      .session-timer {
+        display: none;
+      }
     }
   </style>
 </head>
 <body>
-  <!-- PANTALLA PREVIA DE LOGIN -->
-  <div id="loginView" class="login-wrap">
-    <form id="loginForm" class="login-card">
-      <h1>Iniciar sesión</h1>
-      <p>Ingresa tu clave de administración para acceder al panel de control.</p>
 
-      <div id="loginError" class="status-msg err"></div>
+  <!-- ========================================================================
+       1. PANTALLA DE AUTENTICACIÓN
+       ======================================================================== -->
+  <div id="loginView" class="login-screen">
+    <div class="login-top-bar">
+      <button type="button" id="loginThemeBtn" title="Cambiar tema">
+        <span id="loginThemeLabel">Modo Claro</span>
+      </button>
+    </div>
 
-      <div class="field">
-        <label for="loginAdminName">Administrador (opcional)</label>
-        <input id="loginAdminName" type="text" placeholder="Ej: Gabbo" autocomplete="username" />
+    <div class="login-box">
+      <div class="brand-badge">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">AccessGuard IoT</div>
+          <div class="brand-sub">ESP32 • RFID 13.56MHz • MySQL • Telegram</div>
+        </div>
       </div>
 
-      <div class="field">
-        <label for="apiKeyInput">Clave de acceso (API_SECRET_KEY)</label>
-        <input id="apiKeyInput" type="password" placeholder="Ingresa tu API_SECRET_KEY" required autocomplete="current-password" />
-      </div>
+      <h2>Acceso Administrativo</h2>
+      <p class="login-desc">Autentícate con tu clave de servidor (<code class="mono">x-api-key</code>) para gestionar usuarios, tarjetas RFID y telemetría de accesos.</p>
 
-      <button type="submit" class="btn-primary" style="width: 100%; margin-top: 6px;">Entrar al panel</button>
-    </form>
-  </div>
+      <div id="loginAlert" class="hidden" style="margin-bottom: 14px; padding: 10px 12px; border-radius: 8px; background: var(--err-soft); color: var(--err); font-size: 0.84rem; border: 1px solid rgba(239,68,68,0.3);"></div>
 
-  <!-- PANEL ADMINISTRATIVO -->
-  <div id="dashboardView" class="container hidden">
-    <header>
-      <div>
-        <h1>Control de Accesos IoT — Dashboard</h1>
-        <p id="sessionInfo" class="sub">Sesión activa</p>
-      </div>
-
-      <div class="header-actions">
-        <button id="refrescarTodoBtn">Actualizar</button>
-        <button id="cerrarSesionBtn">Cerrar sesión</button>
-      </div>
-    </header>
-
-    <div id="statusBox" class="status-msg"></div>
-
-    <section class="stats">
-      <div class="stat-card">
-        <div class="stat-label">Logs cargados</div>
-        <div id="statTotalLogs" class="stat-val">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Accesos Permitidos</div>
-        <div id="statPermitidos" class="stat-val" style="color: var(--ok);">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Accesos Denegados</div>
-        <div id="statDenegados" class="stat-val" style="color: var(--err);">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Tarjetas Activas</div>
-        <div id="statTarjetasActivas" class="stat-val" style="color: var(--accent);">0</div>
-      </div>
-    </section>
-
-    <div class="grid-2">
-      <section class="panel">
-        <div class="panel-head">
-          <h2>Usuarios del Sistema</h2>
-          <button id="btnRecargarUsuarios">Recargar usuarios</button>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="adminNameInput">Identificador del Administrador (opcional)</label>
+          <input id="adminNameInput" type="text" placeholder="Ej: Ing. Gabbo" autocomplete="username" />
         </div>
 
-        <form id="formCrearUsuario" class="inline-form">
-          <input id="nuevoUsuarioNombre" type="text" placeholder="Nombre del usuario" required />
-          <input id="nuevoUsuarioDocumento" type="text" maxlength="20" placeholder="Documento (ej: 123456789)" style="width: 190px;" />
-          <select id="nuevoUsuarioRol">
-            <option value="">Sin rol</option>
-          </select>
-          <select id="nuevoUsuarioEstado">
-            <option value="1" selected>Activo</option>
-            <option value="0">Inactivo</option>
-          </select>
-          <button type="submit" class="btn-primary">Crear usuario</button>
-        </form>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Nombre</th>
-                <th>Documento</th>
-                <th>Rol</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tablaUsuarios">
-              <tr><td colspan="6" class="sub">Cargando usuarios...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-head">
-          <h2>Tarjetas RFID Registradas</h2>
-          <button id="btnRecargarTarjetas">Recargar tarjetas</button>
-        </div>
-
-        <form id="formCrearTarjeta" class="inline-form">
-          <input id="nuevaTarjetaUid" type="text" placeholder="UID (ej: A1B2C3D4)" required style="width: 160px;" />
-          <select id="nuevaTarjetaUsuario">
-            <option value="">Sin usuario asignado</option>
-          </select>
-          <select id="nuevaTarjetaEstado">
-            <option value="Activa" selected>Activa</option>
-            <option value="Bloqueada">Bloqueada</option>
-          </select>
-          <button type="submit" class="btn-primary">Registrar tarjeta</button>
-        </form>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>UID</th>
-                <th>Usuario asignado</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tablaTarjetas">
-              <tr><td colspan="5" class="sub">Cargando tarjetas...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-head">
-          <h2>Historial de Accesos (logs_acceso)</h2>
-          <div class="filters">
-            <input id="filtroTexto" type="text" placeholder="Buscar UID o usuario..." />
-            <select id="filtroResultado">
-              <option value="">Todos los resultados</option>
-              <option value="Permitido">Permitido</option>
-              <option value="Denegado_Desconocida">Denegado_Desconocida</option>
-              <option value="Denegado_Bloqueada">Denegado_Bloqueada</option>
-            </select>
-            <select id="limiteLogs">
-              <option value="20" selected>Últimos 20</option>
-              <option value="50">Últimos 50</option>
-              <option value="100">Últimos 100</option>
-            </select>
-            <label class="sub" style="display:flex; align-items:center; gap:5px; cursor:pointer;">
-              <input id="autoRefresh" type="checkbox" checked /> Auto (5s)
-            </label>
+        <div class="form-group">
+          <label for="apiKeyInput">Clave de Seguridad (API_SECRET_KEY)</label>
+          <div class="password-wrap">
+            <input id="apiKeyInput" type="password" placeholder="Ingresa tu API_SECRET_KEY" required autocomplete="current-password" />
+            <button type="button" id="togglePassBtn" class="toggle-pass" title="Mostrar u ocultar clave">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
           </div>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Fecha / Hora</th>
-                <th>UID</th>
-                <th>Usuario</th>
-                <th>Rol</th>
-                <th>Resultado</th>
-                <th>Detalle</th>
-              </tr>
-            </thead>
-            <tbody id="tablaLogs">
-              <tr><td colspan="7" class="sub">Cargando registros...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+
+        <button type="submit" class="btn-primary" style="width: 100%; padding: 11px;">
+          Conectar al Servidor Real
+        </button>
+      </form>
+
+      <div class="login-divider">o explorar arquitectura</div>
+
+      <button type="button" id="enterDemoBtn" style="width: 100%; padding: 10px;">
+        Entrar en Modo Demo (Simulación Interactiva)
+      </button>
+
+      <div class="login-footer-note">
+        <span>Cumplimiento Ley 1581 de 2012</span>
+        <button type="button" class="link-btn" onclick="abrirModalLegal()">Política de Datos</button>
+      </div>
     </div>
   </div>
 
+  <!-- ========================================================================
+       2. APLICACIÓN PRINCIPAL (SIDEBAR + TOPBAR + VISTAS)
+       ======================================================================== -->
+  <div id="appView" class="app-shell hidden">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-badge" style="margin-bottom: 0;">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title" style="font-size: 1.08rem;">AccessGuard IoT</div>
+            <div class="brand-sub">v2.4 Engineering Suite</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-section-label">Operación y Control</div>
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-view="resumen">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Resumen & Telemetría
+        </button>
+
+        <button type="button" class="nav-item" data-view="usuarios">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Usuarios del Sistema
+        </button>
+
+        <button type="button" class="nav-item" data-view="tarjetas">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          Tarjetas RFID
+        </button>
+
+        <button type="button" class="nav-item" data-view="logs">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Historial de Accesos
+        </button>
+
+        <div class="nav-section-label" style="margin-top: 8px;">Arquitectura & Normativa</div>
+
+        <button type="button" class="nav-item" data-view="seguridad">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Seguridad, Vinculación & Legal
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="env-pill">
+          <span style="display:flex; align-items:center; gap:7px; font-weight:600;">
+            <span id="envDot" class="dot-live"></span>
+            <span id="envModeText">Producción API</span>
+          </span>
+          <span class="mono" style="font-size: 0.72rem;">HTTPS</span>
+        </div>
+        <button type="button" id="logoutBtn" class="btn-err" style="width: 100%;">
+          Cerrar Sesión Segura
+        </button>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <div class="main-area">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Abrir menú">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="page-title-wrap">
+            <h1 id="viewHeading">Resumen & Telemetría</h1>
+            <p id="sessionSubtitle">Sesión verificada</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="session-timer" title="Cierre automático por inactividad (15 min)">
+            <span>Inactividad:</span>
+            <strong id="inactivityCountdown">15:00</strong>
+          </div>
+
+          <button type="button" id="simScanBtn" class="btn-warn btn-sm hidden" title="Simular lectura física en el lector RC522">
+            Simular Escaneo RFID
+          </button>
+
+          <button type="button" id="refreshAllBtn" class="btn-sm">
+            Sincronizar
+          </button>
+
+          <button type="button" id="themeToggleBtn" class="btn-sm" title="Alternar modo claro/oscuro">
+            <span id="themeToggleLabel">Modo Claro</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- CONTENIDO DINÁMICO -->
+      <main class="content-wrap">
+
+        <!-- ================================================================
+             VISTA A: RESUMEN & TELEMETRÍA
+             ================================================================ -->
+        <section id="view-resumen" class="view-section">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span>Eventos Analizados</span>
+                <span class="badge badge-info">logs_acceso</span>
+              </div>
+              <div id="kpiTotalLogs" class="kpi-value">0</div>
+              <div class="kpi-foot">Muestra cargada desde API</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span>Accesos Permitidos</span>
+                <span class="badge badge-ok">200 OK</span>
+              </div>
+              <div id="kpiPermitidos" class="kpi-value" style="color: var(--ok);">0</div>
+              <div id="kpiTasaExito" class="kpi-foot">0% de efectividad</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span>Accesos Denegados</span>
+                <span class="badge badge-err">Alerta</span>
+              </div>
+              <div id="kpiDenegados" class="kpi-value" style="color: var(--err);">0</div>
+              <div class="kpi-foot">Desconocidas o bloqueadas</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span>Tarjetas Activas</span>
+                <span class="badge badge-info">13.56 MHz</span>
+              </div>
+              <div id="kpiTarjetasActivas" class="kpi-value" style="color: var(--accent);">0</div>
+              <div id="kpiTarjetasTotal" class="kpi-foot">De 0 registradas</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span>Usuarios Habilitados</span>
+                <span class="badge badge-ok">Activos</span>
+              </div>
+              <div id="kpiUsuariosActivos" class="kpi-value">0</div>
+              <div id="kpiUsuariosTotal" class="kpi-foot">De 0 en directorio</div>
+            </div>
+          </div>
+
+          <div class="grid-analytics">
+            <!-- Gráfica SVG de actividad -->
+            <div class="panel" style="margin-bottom: 0;">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">Telemetría de Eventos por Sesión</div>
+                  <div class="panel-subtitle">Distribución visual de accesos permitidos vs. denegados en los últimos registros</div>
+                </div>
+                <div class="chart-legend">
+                  <span><i class="legend-dot" style="background: var(--ok);"></i>Permitidos</span>
+                  <span><i class="legend-dot" style="background: var(--err);"></i>Denegados</span>
+                </div>
+              </div>
+              <div id="svgChartArea" class="chart-container"></div>
+            </div>
+
+            <!-- Estado del Ecosistema IoT -->
+            <div class="panel" style="margin-bottom: 0;">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">Estado del Ecosistema</div>
+                  <div class="panel-subtitle">Integración Hardware • Nube • Bot</div>
+                </div>
+              </div>
+              <div class="node-list">
+                <div class="node-item">
+                  <div class="node-meta">
+                    <span class="node-name">API REST Node.js / Express</span>
+                    <span class="node-detail">Auth: x-api-key + RateLimit</span>
+                  </div>
+                  <span id="statusApiBadge" class="badge badge-ok">En línea</span>
+                </div>
+                <div class="node-item">
+                  <div class="node-meta">
+                    <span class="node-name">Base de Datos MySQL</span>
+                    <span class="node-detail">usuarios • tarjetas • logs</span>
+                  </div>
+                  <span class="badge badge-ok">Sincronizada</span>
+                </div>
+                <div class="node-item">
+                  <div class="node-meta">
+                    <span class="node-name">Nodo Hardware ESP32 + RC522</span>
+                    <span id="lastHardwareEvent" class="node-detail">Sin lecturas recientes</span>
+                  </div>
+                  <span class="badge badge-info">RFID / Relé</span>
+                </div>
+                <div class="node-item">
+                  <div class="node-meta">
+                    <span class="node-name">Bot Notificaciones Telegram</span>
+                    <span class="node-detail">/logs • /tarjetas • /bloquear</span>
+                  </div>
+                  <span class="badge badge-ok">Vinculado</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Últimos 6 movimientos rápidos -->
+          <div class="panel" style="margin-top: 20px;">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Últimos Eventos de Acceso</div>
+                <div class="panel-subtitle">Vista rápida en tiempo real (auto-actualización cada 5s)</div>
+              </div>
+              <button type="button" class="btn-sm" onclick="cambiarVista('logs')">Ver historial completo</button>
+            </div>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Hora</th>
+                    <th>UID Tarjeta</th>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>Resultado</th>
+                    <th>Detalle</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaResumenLogs">
+                  <tr><td colspan="6" style="color: var(--text-secondary);">Cargando telemetría...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VISTA B: USUARIOS DEL SISTEMA
+             ================================================================ -->
+        <section id="view-usuarios" class="view-section hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Directorio y Control de Usuarios</div>
+                <div class="panel-subtitle">Gestión de identidad, documento único, asignación de roles y estado operativo</div>
+              </div>
+              <button type="button" id="reloadUsuariosBtn" class="btn-sm">Recargar lista</button>
+            </div>
+
+            <!-- Formulario independiente de creación de usuario -->
+            <form id="formCrearUsuario" class="form-card">
+              <div class="form-row">
+                <input id="nuevoUsuarioNombre" type="text" placeholder="Nombre completo del usuario *" required style="flex: 1; min-width: 190px;" />
+                <input id="nuevoUsuarioDocumento" type="text" maxlength="20" placeholder="Documento / Cédula (máx. 20) *" required style="width: 215px;" />
+                <select id="nuevoUsuarioRol" style="min-width: 160px;">
+                  <option value="">Sin rol asignado</option>
+                </select>
+                <select id="nuevoUsuarioEstado" style="width: 130px;">
+                  <option value="1" selected>Activo</option>
+                  <option value="0">Inactivo</option>
+                </select>
+                <button type="submit" class="btn-primary">Registrar Usuario</button>
+              </div>
+              <label class="consent-box">
+                <input id="consentimientoHabeas" type="checkbox" required />
+                <span>
+                  Confirmo que el titular autorizó el tratamiento de sus datos personales (nombre, documento y registros de acceso) conforme a la
+                  <button type="button" class="link-btn" onclick="abrirModalLegal()">Ley 1581 de 2012 (Habeas Data Colombia)</button>.
+                </span>
+              </label>
+            </form>
+
+            <!-- Filtros de búsqueda en usuarios -->
+            <div class="toolbar" style="margin-bottom: 14px;">
+              <input id="buscarUsuarioInput" type="text" placeholder="Buscar por nombre o documento..." style="flex: 1; min-width: 220px;" />
+              <select id="filtroUsuarioEstado">
+                <option value="">Todos los estados</option>
+                <option value="1">Solo Activos</option>
+                <option value="0">Solo Inactivos</option>
+              </select>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Documento</th>
+                    <th>Rol</th>
+                    <th>Tarjetas</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaUsuarios">
+                  <tr><td colspan="7" style="color: var(--text-secondary);">Cargando usuarios...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VISTA C: TARJETAS RFID
+             ================================================================ -->
+        <section id="view-tarjetas" class="view-section hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Inventario de Credenciales RFID (13.56 MHz)</div>
+                <div class="panel-subtitle">Vinculación de UIDs físicos con usuarios y bloqueo inmediato ante pérdida</div>
+              </div>
+              <button type="button" id="reloadTarjetasBtn" class="btn-sm">Recargar tarjetas</button>
+            </div>
+
+            <form id="formCrearTarjeta" class="form-card">
+              <div class="form-row">
+                <input id="nuevaTarjetaUid" type="text" placeholder="UID Hexadecimal (ej: 926BF206) *" required style="width: 220px; text-transform: uppercase;" />
+                <select id="nuevaTarjetaUsuario" style="flex: 1; min-width: 200px;">
+                  <option value="">Sin usuario asignado</option>
+                </select>
+                <select id="nuevaTarjetaEstado" style="width: 140px;">
+                  <option value="Activa" selected>Activa</option>
+                  <option value="Bloqueada">Bloqueada</option>
+                </select>
+                <button type="submit" class="btn-primary">Registrar Credencial</button>
+              </div>
+            </form>
+
+            <div class="toolbar" style="margin-bottom: 14px;">
+              <input id="buscarTarjetaInput" type="text" placeholder="Buscar por UID o usuario asignado..." style="flex: 1; min-width: 220px;" />
+              <select id="filtroTarjetaEstado">
+                <option value="">Todos los estados</option>
+                <option value="Activa">Activa</option>
+                <option value="Bloqueada">Bloqueada</option>
+              </select>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>UID RFID</th>
+                    <th>Usuario Vinculado</th>
+                    <th>Estado</th>
+                    <th>Control de Acceso</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaTarjetas">
+                  <tr><td colspan="5" style="color: var(--text-secondary);">Cargando tarjetas...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VISTA D: HISTORIAL DE ACCESOS (LOGS)
+             ================================================================ -->
+        <section id="view-logs" class="view-section hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Auditoría e Historial de Accesos (logs_acceso)</div>
+                <div class="panel-subtitle">Trazabilidad completa de lecturas del ESP32 con exportación para auditoría</div>
+              </div>
+              <div class="toolbar">
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; color:var(--text-secondary); cursor:pointer;">
+                  <input id="autoRefreshCheck" type="checkbox" checked />
+                  Auto-sync (5s)
+                </label>
+                <button type="button" id="exportCsvBtn" class="btn-primary btn-sm">
+                  Exportar CSV
+                </button>
+              </div>
+            </div>
+
+            <div class="toolbar" style="margin-bottom: 14px;">
+              <input id="filtroLogTexto" type="text" placeholder="Filtrar por UID, usuario o motivo..." style="flex: 1; min-width: 220px;" />
+              <select id="filtroLogResultado">
+                <option value="">Todos los resultados</option>
+                <option value="Permitido">Permitido</option>
+                <option value="Denegado_Desconocida">Denegado_Desconocida</option>
+                <option value="Denegado_Bloqueada">Denegado_Bloqueada</option>
+              </select>
+              <select id="limiteLogsSelect">
+                <option value="20" selected>Últimos 20</option>
+                <option value="50">Últimos 50</option>
+                <option value="100">Últimos 100</option>
+              </select>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Fecha y Hora</th>
+                    <th>UID Leído</th>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>Resultado</th>
+                    <th>Detalle Técnico</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaLogs">
+                  <tr><td colspan="7" style="color: var(--text-secondary);">Cargando historial...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VISTA E: SEGURIDAD, VINCULACIÓN Y MARCO LEGAL
+             ================================================================ -->
+        <section id="view-seguridad" class="view-section hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Arquitectura de Seguridad y Vinculación IoT</div>
+                <div class="panel-subtitle">Controles implementados entre el nodo físico ESP32, la API en la nube y el administrador</div>
+              </div>
+            </div>
+
+            <div class="sec-grid">
+              <div class="sec-card">
+                <h3>1. Autenticación de Capa API (x-api-key)</h3>
+                <p>Todas las peticiones entre el ESP32, el dashboard y la base de datos exigen el encabezado <code class="mono">x-api-key</code> validado en el servidor. La clave nunca se almacena en <code class="mono">localStorage</code> persistente; vive únicamente en <code class="mono">sessionStorage</code> y se destruye al cerrar sesión o expirar el temporizador de inactividad.</p>
+              </div>
+
+              <div class="sec-card">
+                <h3>2. Protección Anti-Abuso y Transporte</h3>
+                <p>El endpoint crítico <code class="mono">POST /api/verificar-acceso</code> cuenta con <code class="mono">express-rate-limit</code> (máximo 30 peticiones por minuto por IP) y consultas parametrizadas SQL para mitigar inyección SQL y ataques de fuerza bruta.</p>
+              </div>
+
+              <div class="sec-card">
+                <h3>3. Vinculación Hardware ↔ Nube ↔ Telegram</h3>
+                <p>Cada lectura RFID en el módulo RC522 consulta en tiempo real el estado de la tarjeta (<code class="mono">Activa/Bloqueada</code>) y del usuario (<code class="mono">activo</code>). Ante accesos denegados o concedidos, el servidor registra auditoría en <code class="mono">logs_acceso</code> y dispara notificaciones inmediatas al administrador vía Telegram.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel legal-doc">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Marco Legal y Protección de Datos (Ley 1581 de 2012 — Colombia)</div>
+                <div class="panel-subtitle">Lineamientos de Habeas Data aplicables al registro de identidad y trazabilidad de accesos</div>
+              </div>
+            </div>
+
+            <p><strong>1. Finalidad del Tratamiento:</strong> Los datos recolectados en este sistema (nombre completo, número de documento de identificación, identificador UID de credencial RFID y marcas de tiempo de ingreso/egreso) tienen como única finalidad el control de acceso físico, la seguridad de las instalaciones y la auditoría operativa.</p>
+            <p><strong>2. Principios de Seguridad y Confidencialidad:</strong> El responsable del sistema garantiza medidas técnicas de cifrado en tránsito (HTTPS), control de acceso mediante credenciales administrativas y restricción de comandos remotos en Telegram únicamente al <code class="mono">TELEGRAM_CHAT_ID</code> autorizado.</p>
+            <p><strong>3. Derechos de los Titulares (ARCO):</strong> Conforme a la Ley 1581 de 2012 y el Decreto 1377 de 2013, todo usuario registrado tiene derecho a conocer, actualizar, rectificar o solicitar la supresión/anonimización de sus datos personales cuando ya no exista vínculo operativo, conservando únicamente registros estadísticos disociados cuando la auditoría lo requiera.</p>
+          </div>
+        </section>
+
+      </main>
+
+      <footer class="app-footer">
+        <span>AccessGuard IoT • Sistema de Control de Acceso Biométrico RFID & Telemetría</span>
+        <span>
+          <button type="button" class="link-btn" onclick="abrirModalLegal()">Política de Privacidad & Ley 1581</button>
+        </span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL DE CONFIRMACIÓN DE ACCIONES CRÍTICAS
+       ======================================================================== -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="confirmModalTitle" style="font-size: 1.05rem;">Confirmar acción</h3>
+      </div>
+      <p id="confirmModalBody" style="font-size: 0.9rem; color: var(--text-secondary);"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirmCancelBtn">Cancelar</button>
+        <button type="button" id="confirmAcceptBtn" class="btn-primary">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL DE POLÍTICA LEGAL (LEY 1581 DE 2012)
+       ======================================================================== -->
+  <div id="legalModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 620px;">
+      <div class="modal-header">
+        <h3 style="font-size: 1.05rem;">Política de Tratamiento de Datos — Ley 1581 de 2012</h3>
+        <button type="button" class="btn-ghost btn-sm" onclick="cerrarModalLegal()">Cerrar</button>
+      </div>
+      <div class="legal-doc">
+        <p>En cumplimiento de la <strong>Ley Estatutaria 1581 de 2012</strong> (Régimen General de Protección de Datos Personales de Colombia), se informa que:</p>
+        <ul>
+          <li><strong>Datos tratados:</strong> Nombre completo, documento de identidad, UID de tarjeta RFID asignada y logs de fecha/hora de acceso.</li>
+          <li><strong>Finalidad:</strong> Autenticación de ingreso físico, seguridad perimetral y trazabilidad de auditoría.</li>
+          <li><strong>Consentimiento:</strong> El administrador declara contar con la autorización previa, expresa e informada del titular antes de registrar su documento en el sistema.</li>
+          <li><strong>Seguridad:</strong> Acceso restringido mediante clave API (<code class="mono">x-api-key</code>), transporte cifrado HTTPS y cierre automático de sesión por inactividad.</li>
+        </ul>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" onclick="cerrarModalLegal()">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <!-- ========================================================================
+       LÓGICA DE APLICACIÓN (API REAL + MODO DEMO + TEMA + TELEMETRÍA)
+       ======================================================================== -->
   <script>
     const STORAGE_KEY = 'iot_admin_api_key';
     const STORAGE_ADMIN = 'iot_admin_label';
+    const STORAGE_THEME = 'accessguard_theme';
+    const INACTIVITY_LIMIT_SEC = 15 * 60; // 15 minutos
 
-    let logsCache = [];
-    let tarjetasCache = [];
-    let usuariosCache = [];
-    let rolesCache = [];
+    let modoDemo = false;
     let sesionActiva = false;
+    let vistaActual = 'resumen';
+    let segundosInactividad = INACTIVITY_LIMIT_SEC;
+    let confirmCallback = null;
 
-    const loginView = document.getElementById('loginView');
-    const dashboardView = document.getElementById('dashboardView');
-    const loginForm = document.getElementById('loginForm');
-    const loginAdminName = document.getElementById('loginAdminName');
-    const apiKeyInput = document.getElementById('apiKeyInput');
-    const loginError = document.getElementById('loginError');
-    const statusBox = document.getElementById('statusBox');
-    const sessionInfo = document.getElementById('sessionInfo');
+    let rolesCache = [];
+    let usuariosCache = [];
+    let tarjetasCache = [];
+    let logsCache = [];
 
-    function mostrarLoginError(texto) {
-      loginError.textContent = texto;
-      loginError.classList.add('show');
-    }
+    // Datos simulados para vista previa sin backend activo
+    let demoStore = {
+      roles: [
+        { id: 1, nombre_rol: 'Administrador' },
+        { id: 2, nombre_rol: 'Ingeniero IoT' },
+        { id: 3, nombre_rol: 'Operador' },
+        { id: 4, nombre_rol: 'Visitante' }
+      ],
+      usuarios: [
+        { id: 1, nombre: 'Gabriel Mendoza', documento: '1005482910', rol_id: 1, nombre_rol: 'Administrador', activo: 1 },
+        { id: 2, nombre: 'Laura Martínez', documento: '1098765432', rol_id: 2, nombre_rol: 'Ingeniero IoT', activo: 1 },
+        { id: 3, nombre: 'Carlos Restrepo', documento: '79845120', rol_id: 3, nombre_rol: 'Operador', activo: 0 }
+      ],
+      tarjetas: [
+        { id: 1, uid_rfid: '926BF206', usuario_id: 1, usuario_nombre: 'Gabriel Mendoza', usuario_activo: 1, estado: 'Activa' },
+        { id: 2, uid_rfid: 'A419C802', usuario_id: 2, usuario_nombre: 'Laura Martínez', usuario_activo: 1, estado: 'Activa' },
+        { id: 3, uid_rfid: '7F30D119', usuario_id: 3, usuario_nombre: 'Carlos Restrepo', usuario_activo: 0, estado: 'Bloqueada' }
+      ],
+      logs: [
+        { id: 105, uid_leido: '926BF206', usuario_id: 1, usuario_nombre: 'Gabriel Mendoza', nombre_rol: 'Administrador', resultado: 'Permitido', motivo_detalle: 'Acceso concedido a Gabriel Mendoza', fecha_hora: new Date(Date.now() - 120000).toISOString() },
+        { id: 104, uid_leido: 'E84B109A', usuario_id: null, usuario_nombre: null, nombre_rol: null, resultado: 'Denegado_Desconocida', motivo_detalle: 'UID no registrado en tarjetas_rfid', fecha_hora: new Date(Date.now() - 480000).toISOString() },
+        { id: 103, uid_leido: 'A419C802', usuario_id: 2, usuario_nombre: 'Laura Martínez', nombre_rol: 'Ingeniero IoT', resultado: 'Permitido', motivo_detalle: 'Acceso concedido a Laura Martínez', fecha_hora: new Date(Date.now() - 960000).toISOString() },
+        { id: 102, uid_leido: '7F30D119', usuario_id: 3, usuario_nombre: 'Carlos Restrepo', nombre_rol: 'Operador', resultado: 'Denegado_Bloqueada', motivo_detalle: 'Tarjeta en estado Bloqueada', fecha_hora: new Date(Date.now() - 1800000).toISOString() },
+        { id: 101, uid_leido: '926BF206', usuario_id: 1, usuario_nombre: 'Gabriel Mendoza', nombre_rol: 'Administrador', resultado: 'Permitido', motivo_detalle: 'Acceso concedido a Gabriel Mendoza', fecha_hora: new Date(Date.now() - 3600000).toISOString() }
+      ]
+    };
 
-    function ocultarLoginError() {
-      loginError.classList.remove('show');
-    }
-
-    function mostrarAviso(texto, tipo = 'ok') {
-      statusBox.textContent = texto;
-      statusBox.className = `status-msg show ${tipo}`;
-    }
-
-    function ocultarAviso() {
-      statusBox.className = 'status-msg';
-    }
-
-    function obtenerApiKey() {
-      return apiKeyInput.value.trim();
-    }
-
-    function mostrarPantallaLogin(mensajeError = '') {
-      sesionActiva = false;
-      sessionStorage.removeItem(STORAGE_KEY);
-      apiKeyInput.value = '';
-      dashboardView.classList.add('hidden');
-      loginView.classList.remove('hidden');
-      if (mensajeError) {
-        mostrarLoginError(mensajeError);
-      } else {
-        ocultarLoginError();
+    /* ========================================================================
+       GESTIÓN DE TEMA (OSCURO / CLARO)
+       ======================================================================== */
+    function aplicarTema(tema) {
+      document.documentElement.setAttribute('data-theme', tema);
+      localStorage.setItem(STORAGE_THEME, tema);
+      const texto = tema === 'dark' ? 'Modo Claro' : 'Modo Oscuro';
+      document.getElementById('loginThemeLabel').textContent = texto;
+      document.getElementById('themeToggleLabel').textContent = texto;
+      if (sesionActiva) {
+        renderGraficaSvg();
       }
     }
 
-    function mostrarPantallaDashboard() {
-      ocultarLoginError();
-      loginView.classList.add('hidden');
-      dashboardView.classList.remove('hidden');
-      const label = sessionStorage.getItem(STORAGE_ADMIN) || 'Administrador';
-      sessionInfo.textContent = `Sesión iniciada como ${label}`;
+    function alternarTema() {
+      const actual = document.documentElement.getAttribute('data-theme') || 'dark';
+      aplicarTema(actual === 'dark' ? 'light' : 'dark');
     }
 
-    async function apiFetch(ruta, opciones = {}) {
+    document.getElementById('loginThemeBtn').addEventListener('click', alternarTema);
+    document.getElementById('themeToggleBtn').addEventListener('click', alternarTema);
+    aplicarTema(localStorage.getItem(STORAGE_THEME) || 'dark');
+
+    /* ========================================================================
+       NOTIFICACIONES TOAST & MODALES
+       ======================================================================== */
+    function mostrarToast(mensaje, tipo = 'ok') {
+      const stack = document.getElementById('toastStack');
+      const item = document.createElement('div');
+      item.className = `toast ${tipo}`;
+      item.innerHTML = `<span>${mensaje}</span>`;
+      stack.appendChild(item);
+      setTimeout(() => {
+        item.style.opacity = '0';
+        setTimeout(() => item.remove(), 220);
+      }, 3800);
+    }
+
+    function pedirConfirmacion(titulo, mensaje, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = titulo;
+      document.getElementById('confirmModalBody').textContent = mensaje;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    });
+
+    document.getElementById('confirmAcceptBtn').addEventListener('click', async () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (typeof confirmCallback === 'function') {
+        await confirmCallback();
+      }
+      confirmCallback = null;
+    });
+
+    function abrirModalLegal() {
+      document.getElementById('legalModal').classList.remove('hidden');
+    }
+
+    function cerrarModalLegal() {
+      document.getElementById('legalModal').classList.add('hidden');
+    }
+
+    /* ========================================================================
+       CAPA DE COMUNICACIÓN (BACKEND REAL VS MODO DEMO)
+       ======================================================================== */
+    function obtenerApiKey() {
+      return document.getElementById('apiKeyInput').value.trim() || sessionStorage.getItem(STORAGE_KEY) || '';
+    }
+
+    async function apiRequest(ruta, opciones = {}) {
+      if (modoDemo) {
+        return simularApiDemo(ruta, opciones);
+      }
+
       const apiKey = obtenerApiKey();
       if (!apiKey) {
-        throw new Error('Debes ingresar tu clave de acceso.');
+        throw new Error('Clave de seguridad no proporcionada.');
       }
 
       const resp = await fetch(ruta, {
@@ -561,8 +1627,8 @@
 
       const data = await resp.json().catch(() => ({}));
       if (resp.status === 401) {
-        mostrarPantallaLogin('Clave incorrecta o no autorizada.');
-        throw new Error('Clave incorrecta.');
+        cerrarSesion('Clave API inválida o sesión expirada.');
+        throw new Error('No autorizado (401).');
       }
       if (!resp.ok) {
         throw new Error(data.mensaje || `Error HTTP ${resp.status}`);
@@ -570,80 +1636,281 @@
       return data;
     }
 
-    function badgeResultado(resultado) {
-      if (resultado === 'Permitido') {
-        return `<span class="badge b-ok">${resultado}</span>`;
+    function simularApiDemo(ruta, opciones = {}) {
+      const metodo = (opciones.method || 'GET').toUpperCase();
+      const body = opciones.body ? JSON.parse(opciones.body) : {};
+
+      if (ruta === '/api/roles' && metodo === 'GET') {
+        return { status: 'ok', roles: [...demoStore.roles] };
       }
-      if (resultado === 'Denegado_Desconocida') {
-        return `<span class="badge b-err">${resultado}</span>`;
+
+      if (ruta === '/api/usuarios' && metodo === 'GET') {
+        return { status: 'ok', usuarios: [...demoStore.usuarios] };
       }
-      return `<span class="badge b-warn">${resultado}</span>`;
+
+      if (ruta === '/api/usuarios' && metodo === 'POST') {
+        const existeDoc = demoStore.usuarios.some((u) => u.documento === body.documento);
+        if (existeDoc) {
+          throw new Error('Ya existe un usuario con ese documento');
+        }
+        const rolObj = demoStore.roles.find((r) => Number(r.id) === Number(body.rol_id));
+        const nuevo = {
+          id: demoStore.usuarios.length ? Math.max(...demoStore.usuarios.map((u) => u.id)) + 1 : 1,
+          nombre: body.nombre,
+          documento: body.documento,
+          rol_id: body.rol_id,
+          nombre_rol: rolObj ? rolObj.nombre_rol : null,
+          activo: body.activo
+        };
+        demoStore.usuarios.push(nuevo);
+        return { status: 'ok', id: nuevo.id, mensaje: `Usuario "${nuevo.nombre}" creado correctamente` };
+      }
+
+      if (ruta.startsWith('/api/usuarios/') && ruta.endsWith('/rol') && metodo === 'PATCH') {
+        const id = Number(ruta.split('/')[3]);
+        const usr = demoStore.usuarios.find((u) => u.id === id);
+        if (!usr) throw new Error('Usuario no encontrado');
+        const rolObj = demoStore.roles.find((r) => Number(r.id) === Number(body.rol_id));
+        usr.rol_id = body.rol_id;
+        usr.nombre_rol = rolObj ? rolObj.nombre_rol : null;
+        return { status: 'ok', mensaje: `Rol del usuario #${id} actualizado` };
+      }
+
+      if (ruta.startsWith('/api/usuarios/') && ruta.endsWith('/estado') && metodo === 'PATCH') {
+        const id = Number(ruta.split('/')[3]);
+        const usr = demoStore.usuarios.find((u) => u.id === id);
+        if (!usr) throw new Error('Usuario no encontrado');
+        usr.activo = body.activo;
+        demoStore.tarjetas.forEach((t) => {
+          if (t.usuario_id === id) t.usuario_activo = body.activo;
+        });
+        return { status: 'ok', mensaje: `Estado actualizado` };
+      }
+
+      if (ruta === '/api/tarjetas' && metodo === 'GET') {
+        return { status: 'ok', tarjetas: [...demoStore.tarjetas] };
+      }
+
+      if (ruta === '/api/tarjetas' && metodo === 'POST') {
+        if (demoStore.tarjetas.some((t) => t.uid_rfid === body.uid_rfid)) {
+          throw new Error(`La tarjeta ${body.uid_rfid} ya está registrada`);
+        }
+        const usr = demoStore.usuarios.find((u) => Number(u.id) === Number(body.usuario_id));
+        const nueva = {
+          id: demoStore.tarjetas.length ? Math.max(...demoStore.tarjetas.map((t) => t.id)) + 1 : 1,
+          uid_rfid: body.uid_rfid,
+          usuario_id: body.usuario_id,
+          usuario_nombre: usr ? usr.nombre : null,
+          usuario_activo: usr ? usr.activo : null,
+          estado: body.estado
+        };
+        demoStore.tarjetas.push(nueva);
+        return { status: 'ok', id: nueva.id, mensaje: `Tarjeta ${nueva.uid_rfid} registrada` };
+      }
+
+      if (ruta.startsWith('/api/tarjetas/') && ruta.endsWith('/usuario') && metodo === 'PATCH') {
+        const uid = decodeURIComponent(ruta.split('/')[3]);
+        const tar = demoStore.tarjetas.find((t) => t.uid_rfid === uid);
+        if (!tar) throw new Error('Tarjeta no encontrada');
+        const usr = demoStore.usuarios.find((u) => Number(u.id) === Number(body.usuario_id));
+        tar.usuario_id = body.usuario_id;
+        tar.usuario_nombre = usr ? usr.nombre : null;
+        tar.usuario_activo = usr ? usr.activo : null;
+        return { status: 'ok', mensaje: `Usuario asignado a ${uid}` };
+      }
+
+      if (ruta.startsWith('/api/tarjetas/') && ruta.endsWith('/estado') && metodo === 'PATCH') {
+        const uid = decodeURIComponent(ruta.split('/')[3]);
+        const tar = demoStore.tarjetas.find((t) => t.uid_rfid === uid);
+        if (!tar) throw new Error('Tarjeta no encontrada');
+        tar.estado = body.estado;
+        return { status: 'ok', mensaje: `Tarjeta ${uid} actualizada a ${body.estado}` };
+      }
+
+      if (ruta.startsWith('/api/logs')) {
+        const urlObj = new URL(ruta, 'http://localhost');
+        const limite = Number(urlObj.searchParams.get('limite')) || 20;
+        return { status: 'ok', logs: demoStore.logs.slice(0, limite) };
+      }
+
+      return { status: 'ok' };
     }
 
-    function badgeEstadoTarjeta(estado) {
-      if (estado === 'Activa') {
-        return `<span class="badge b-ok">${estado}</span>`;
+    /* ========================================================================
+       NAVEGACIÓN ENTRE VISTAS & SIDEBAR MÓVIL
+       ======================================================================== */
+    const titulosVista = {
+      resumen: 'Resumen & Telemetría',
+      usuarios: 'Usuarios del Sistema',
+      tarjetas: 'Credenciales RFID',
+      logs: 'Historial de Accesos',
+      seguridad: 'Seguridad, Vinculación & Legal'
+    };
+
+    function cambiarVista(nombreVista) {
+      vistaActual = nombreVista;
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.view === nombreVista);
+      });
+      document.querySelectorAll('.view-section').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `view-${nombreVista}`);
+      });
+      document.getElementById('viewHeading').textContent = titulosVista[nombreVista] || 'AccessGuard IoT';
+      cerrarSidebarMovil();
+    }
+
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+      btn.addEventListener('click', () => cambiarVista(btn.dataset.view));
+    });
+
+    function cerrarSidebarMovil() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebarOverlay').classList.remove('open');
+    }
+
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('open');
+      document.getElementById('sidebarOverlay').classList.add('open');
+    });
+
+    document.getElementById('sidebarOverlay').addEventListener('click', cerrarSidebarMovil);
+
+    /* ========================================================================
+       RENDERIZADO DE KPIs, GRÁFICA SVG Y TABLAS
+       ======================================================================== */
+    function badgeResultadoHtml(resultado) {
+      if (resultado === 'Permitido') return `<span class="badge badge-ok">Permitido</span>`;
+      if (resultado === 'Denegado_Desconocida') return `<span class="badge badge-err">Desconocida</span>`;
+      return `<span class="badge badge-warn">${resultado}</span>`;
+    }
+
+    function renderKPIs() {
+      const total = logsCache.length;
+      const permitidos = logsCache.filter((l) => l.resultado === 'Permitido').length;
+      const denegados = total - permitidos;
+      const tasa = total > 0 ? Math.round((permitidos / total) * 100) : 0;
+
+      const tarjetasActivas = tarjetasCache.filter((t) => t.estado === 'Activa').length;
+      const usuariosActivos = usuariosCache.filter((u) => Number(u.activo) === 1).length;
+
+      document.getElementById('kpiTotalLogs').textContent = total;
+      document.getElementById('kpiPermitidos').textContent = permitidos;
+      document.getElementById('kpiTasaExito').textContent = `${tasa}% de tasa de autorización`;
+      document.getElementById('kpiDenegados').textContent = denegados;
+      document.getElementById('kpiTarjetasActivas').textContent = tarjetasActivas;
+      document.getElementById('kpiTarjetasTotal').textContent = `De ${tarjetasCache.length} registradas`;
+      document.getElementById('kpiUsuariosActivos').textContent = usuariosActivos;
+      document.getElementById('kpiUsuariosTotal').textContent = `De ${usuariosCache.length} en directorio`;
+
+      if (logsCache.length > 0) {
+        const ultimo = logsCache[0];
+        document.getElementById('lastHardwareEvent').textContent = `Último UID: ${ultimo.uid_leido} (${ultimo.resultado})`;
       }
-      return `<span class="badge b-err">${estado}</span>`;
     }
 
-    function renderStats() {
-      document.getElementById('statTotalLogs').textContent = logsCache.length;
-      document.getElementById('statPermitidos').textContent = logsCache.filter((l) => l.resultado === 'Permitido').length;
-      document.getElementById('statDenegados').textContent = logsCache.filter((l) => l.resultado !== 'Permitido').length;
-      document.getElementById('statTarjetasActivas').textContent = tarjetasCache.filter((t) => t.estado === 'Activa').length;
+    function renderGraficaSvg() {
+      const contenedor = document.getElementById('svgChartArea');
+      const recientes = [...logsCache].slice(0, 12).reverse();
+
+      if (!recientes.length) {
+        contenedor.innerHTML = `<div style="height:100%; display:grid; place-items:center; color:var(--text-secondary); font-size:0.85rem;">Sin datos suficientes para graficar.</div>`;
+        return;
+      }
+
+      const w = 640;
+      const h = 190;
+      const padX = 24;
+      const barStep = (w - padX * 2) / recientes.length;
+      const barWidth = Math.min(28, barStep * 0.58);
+
+      const barras = recientes.map((log, idx) => {
+        const esOk = log.resultado === 'Permitido';
+        const x = padX + idx * barStep + (barStep - barWidth) / 2;
+        const barH = esOk ? 128 : 74;
+        const y = h - 30 - barH;
+        const color = esOk ? 'var(--ok)' : 'var(--err)';
+        const hora = log.fecha_hora
+          ? new Date(log.fecha_hora).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : `#${log.id}`;
+
+        return `
+          <g>
+            <rect x="${x}" y="${y}" width="${barWidth}" height="${barH}" rx="6" fill="${color}" opacity="0.88">
+              <title>${log.uid_leido} — ${log.resultado} (${hora})</title>
+            </rect>
+            <text x="${x + barWidth / 2}" y="${h - 10}" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-family="monospace">${hora}</text>
+          </g>
+        `;
+      }).join('');
+
+      contenedor.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="none">
+          <line x1="${padX}" y1="${h - 30}" x2="${w - padX}" y2="${h - 30}" stroke="var(--border)" stroke-width="1" />
+          ${barras}
+        </svg>
+      `;
     }
 
-    function renderSelectRolesNuevoUsuario() {
+    function renderSelectores() {
       const selectRol = document.getElementById('nuevoUsuarioRol');
-      const actual = selectRol.value;
-      selectRol.innerHTML = '<option value="">Sin rol</option>' +
+      const rolPrev = selectRol.value;
+      selectRol.innerHTML = '<option value="">Sin rol asignado</option>' +
         rolesCache.map((r) => `<option value="${r.id}">${r.nombre_rol}</option>`).join('');
-      selectRol.value = actual;
-    }
+      selectRol.value = rolPrev;
 
-    function renderSelectUsuarios() {
-      const selectNueva = document.getElementById('nuevaTarjetaUsuario');
-      const valorActual = selectNueva.value;
-      selectNueva.innerHTML = '<option value="">Sin usuario asignado</option>' +
-        usuariosCache.map((u) => `<option value="${u.id}">${u.nombre} (#${u.id})</option>`).join('');
-      selectNueva.value = valorActual;
+      const selectUsr = document.getElementById('nuevaTarjetaUsuario');
+      const usrPrev = selectUsr.value;
+      selectUsr.innerHTML = '<option value="">Sin usuario asignado</option>' +
+        usuariosCache.map((u) => `<option value="${u.id}">${u.nombre} (${u.documento || 'ID #' + u.id})</option>`).join('');
+      selectUsr.value = usrPrev;
     }
 
     function renderUsuarios() {
       const tbody = document.getElementById('tablaUsuarios');
-      if (!usuariosCache.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="sub">No hay usuarios registrados.</td></tr>';
+      const q = document.getElementById('buscarUsuarioInput').value.trim().toLowerCase();
+      const estadoFiltro = document.getElementById('filtroUsuarioEstado').value;
+
+      const lista = usuariosCache.filter((u) => {
+        const matchTexto = !q ||
+          (u.nombre || '').toLowerCase().includes(q) ||
+          (u.documento || '').toLowerCase().includes(q);
+        const matchEstado = estadoFiltro === '' || String(Number(u.activo)) === estadoFiltro;
+        return matchTexto && matchEstado;
+      });
+
+      if (!lista.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-secondary);">No se encontraron usuarios con ese criterio.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = usuariosCache.map((u) => {
-        const estaActivo = Number(u.activo) === 1;
-        const badge = estaActivo
-          ? '<span class="badge b-ok">Activo</span>'
-          : '<span class="badge b-err">Inactivo</span>';
-        const btn = estaActivo
-          ? `<button class="btn-warn" onclick="cambiarEstadoUsuario(${u.id}, 0)">Desactivar</button>`
-          : `<button class="btn-ok" onclick="cambiarEstadoUsuario(${u.id}, 1)">Activar</button>`;
-
+      tbody.innerHTML = lista.map((u) => {
+        const activo = Number(u.activo) === 1;
+        const tarjetasUsr = tarjetasCache.filter((t) => Number(t.usuario_id) === Number(u.id));
         const opcionesRol = '<option value="">Sin rol</option>' +
-          rolesCache.map((r) => {
-            const selected = Number(u.rol_id) === Number(r.id) ? 'selected' : '';
-            return `<option value="${r.id}" ${selected}>${r.nombre_rol}</option>`;
-          }).join('');
+          rolesCache.map((r) => `<option value="${r.id}" ${Number(u.rol_id) === Number(r.id) ? 'selected' : ''}>${r.nombre_rol}</option>`).join('');
 
         return `
           <tr>
             <td>${u.id}</td>
-            <td>${u.nombre}</td>
-            <td>${u.documento ? `<span class="uid-code">${u.documento}</span>` : '<span class="sub">-</span>'}</td>
+            <td><strong>${u.nombre}</strong></td>
+            <td><span class="mono">${u.documento || '-'}</span></td>
             <td>
-              <select onchange="cambiarRolUsuario(${u.id}, this.value)">
+              <select onchange="cambiarRolUsuario(${u.id}, this.value)" style="padding: 5px 8px;">
                 ${opcionesRol}
               </select>
             </td>
-            <td>${badge}</td>
-            <td><div class="actions">${btn}</div></td>
+            <td>
+              ${tarjetasUsr.length
+                ? tarjetasUsr.map((t) => `<span class="badge badge-info mono">${t.uid_rfid}</span>`).join(' ')
+                : '<span style="color:var(--text-muted); font-size:0.8rem;">Ninguna</span>'}
+            </td>
+            <td>${activo ? '<span class="badge badge-ok">Activo</span>' : '<span class="badge badge-err">Inactivo</span>'}</td>
+            <td>
+              <button type="button" class="btn-sm ${activo ? 'btn-warn' : 'btn-ok'}"
+                onclick="confirmarCambioEstadoUsuario(${u.id}, '${u.nombre.replace(/'/g, "\\'")}', ${activo ? 0 : 1})">
+                ${activo ? 'Desactivar' : 'Activar'}
+              </button>
+            </td>
           </tr>
         `;
       }).join('');
@@ -651,274 +1918,499 @@
 
     function renderTarjetas() {
       const tbody = document.getElementById('tablaTarjetas');
-      if (!tarjetasCache.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="sub">Sin tarjetas registradas.</td></tr>';
+      const q = document.getElementById('buscarTarjetaInput').value.trim().toLowerCase();
+      const est = document.getElementById('filtroTarjetaEstado').value;
+
+      const lista = tarjetasCache.filter((t) => {
+        const matchTexto = !q ||
+          (t.uid_rfid || '').toLowerCase().includes(q) ||
+          (t.usuario_nombre || '').toLowerCase().includes(q);
+        const matchEst = !est || t.estado === est;
+        return matchTexto && matchEst;
+      });
+
+      if (!lista.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-secondary);">No hay tarjetas RFID que coincidan.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = tarjetasCache.map((t) => {
-        const esActiva = t.estado === 'Activa';
-        const btnEstado = esActiva
-          ? `<button class="btn-warn" onclick="cambiarEstadoTarjeta('${t.uid_rfid}', 'Bloqueada')">Bloquear</button>`
-          : `<button class="btn-ok" onclick="cambiarEstadoTarjeta('${t.uid_rfid}', 'Activa')">Activar</button>`;
-
-        const opcionesUsuario = '<option value="">Sin asignar</option>' +
-          usuariosCache.map((u) => {
-            const selected = Number(t.usuario_id) === Number(u.id) ? 'selected' : '';
-            return `<option value="${u.id}" ${selected}>${u.nombre}</option>`;
-          }).join('');
+      tbody.innerHTML = lista.map((t) => {
+        const activa = t.estado === 'Activa';
+        const opcionesUsr = '<option value="">Sin usuario asignado</option>' +
+          usuariosCache.map((u) => `<option value="${u.id}" ${Number(t.usuario_id) === Number(u.id) ? 'selected' : ''}>${u.nombre}</option>`).join('');
 
         return `
           <tr>
             <td>${t.id}</td>
-            <td><span class="uid-code">${t.uid_rfid}</span></td>
+            <td><span class="mono">${t.uid_rfid}</span></td>
             <td>
-              <select onchange="asignarUsuarioTarjeta('${t.uid_rfid}', this.value)">
-                ${opcionesUsuario}
+              <select onchange="asignarUsuarioTarjeta('${t.uid_rfid}', this.value)" style="padding: 5px 8px;">
+                ${opcionesUsr}
               </select>
             </td>
-            <td>${badgeEstadoTarjeta(t.estado)}</td>
-            <td><div class="actions">${btnEstado}</div></td>
+            <td>${activa ? '<span class="badge badge-ok">Activa</span>' : '<span class="badge badge-err">Bloqueada</span>'}</td>
+            <td>
+              <button type="button" class="btn-sm ${activa ? 'btn-warn' : 'btn-ok'}"
+                onclick="confirmarCambioEstadoTarjeta('${t.uid_rfid}', '${activa ? 'Bloqueada' : 'Activa'}')">
+                ${activa ? 'Bloquear' : 'Activar'}
+              </button>
+            </td>
           </tr>
         `;
       }).join('');
+    }
+
+    function obtenerLogsFiltrados() {
+      const q = document.getElementById('filtroLogTexto').value.trim().toLowerCase();
+      const resFiltro = document.getElementById('filtroLogResultado').value;
+
+      return logsCache.filter((l) => {
+        const matchRes = !resFiltro || l.resultado === resFiltro;
+        const matchTxt = !q ||
+          (l.uid_leido || '').toLowerCase().includes(q) ||
+          (l.usuario_nombre || '').toLowerCase().includes(q) ||
+          (l.motivo_detalle || '').toLowerCase().includes(q);
+        return matchRes && matchTxt;
+      });
     }
 
     function renderLogs() {
       const tbody = document.getElementById('tablaLogs');
-      const textoFiltro = document.getElementById('filtroTexto').value.trim().toLowerCase();
-      const resultadoFiltro = document.getElementById('filtroResultado').value;
-
-      const filtrados = logsCache.filter((l) => {
-        const coincideResultado = !resultadoFiltro || l.resultado === resultadoFiltro;
-        const uid = (l.uid_leido || '').toLowerCase();
-        const usuario = (l.usuario_nombre || '').toLowerCase();
-        const detalle = (l.motivo_detalle || '').toLowerCase();
-        const coincideTexto =
-          !textoFiltro ||
-          uid.includes(textoFiltro) ||
-          usuario.includes(textoFiltro) ||
-          detalle.includes(textoFiltro);
-        return coincideResultado && coincideTexto;
-      });
+      const filtrados = obtenerLogsFiltrados();
 
       if (!filtrados.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="sub">No hay registros que coincidan con el filtro.</td></tr>';
-        return;
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-secondary);">No hay eventos registrados con ese filtro.</td></tr>`;
+      } else {
+        tbody.innerHTML = filtrados.map((l) => {
+          const fecha = l.fecha_hora ? new Date(l.fecha_hora).toLocaleString() : '-';
+          return `
+            <tr>
+              <td>${l.id}</td>
+              <td>${fecha}</td>
+              <td><span class="mono">${l.uid_leido}</span></td>
+              <td>${l.usuario_nombre || '<span style="color:var(--text-muted);">Desconocido</span>'}</td>
+              <td>${l.nombre_rol || '<span style="color:var(--text-muted);">-</span>'}</td>
+              <td>${badgeResultadoHtml(l.resultado)}</td>
+              <td>${l.motivo_detalle || '-'}</td>
+            </tr>
+          `;
+        }).join('');
       }
 
-      tbody.innerHTML = filtrados.map((l) => {
-        const fechaFormateada = l.fecha_hora
-          ? new Date(l.fecha_hora).toLocaleString()
-          : '-';
-        return `
-          <tr>
-            <td>${l.id}</td>
-            <td>${fechaFormateada}</td>
-            <td class="uid-code">${l.uid_leido}</td>
-            <td>${l.usuario_nombre || '<span class="sub">Desconocido</span>'}</td>
-            <td>${l.nombre_rol || '<span class="sub">-</span>'}</td>
-            <td>${badgeResultado(l.resultado)}</td>
-            <td>${l.motivo_detalle || '-'}</td>
-          </tr>
-        `;
-      }).join('');
+      // Tabla rápida en Resumen (top 6)
+      const tbodyResumen = document.getElementById('tablaResumenLogs');
+      const top6 = logsCache.slice(0, 6);
+      if (!top6.length) {
+        tbodyResumen.innerHTML = `<tr><td colspan="6" style="color:var(--text-secondary);">Sin lecturas recientes.</td></tr>`;
+      } else {
+        tbodyResumen.innerHTML = top6.map((l) => {
+          const hora = l.fecha_hora ? new Date(l.fecha_hora).toLocaleTimeString() : '-';
+          return `
+            <tr>
+              <td>${hora}</td>
+              <td><span class="mono">${l.uid_leido}</span></td>
+              <td>${l.usuario_nombre || '<span style="color:var(--text-muted);">No registrado</span>'}</td>
+              <td>${l.nombre_rol || '-'}</td>
+              <td>${badgeResultadoHtml(l.resultado)}</td>
+              <td>${l.motivo_detalle || '-'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
     }
 
+    /* ========================================================================
+       CARGA DE DATOS Y ACCIONES CRUD
+       ======================================================================== */
     async function cargarRoles() {
-      const data = await apiFetch('/api/roles');
+      const data = await apiRequest('/api/roles');
       rolesCache = data.roles || [];
-      renderSelectRolesNuevoUsuario();
+      renderSelectores();
     }
 
     async function cargarUsuarios() {
-      const data = await apiFetch('/api/usuarios');
+      const data = await apiRequest('/api/usuarios');
       usuariosCache = data.usuarios || [];
-      renderSelectUsuarios();
+      renderSelectores();
       renderUsuarios();
       renderTarjetas();
+      renderKPIs();
     }
 
     async function cargarTarjetas() {
-      const data = await apiFetch('/api/tarjetas');
+      const data = await apiRequest('/api/tarjetas');
       tarjetasCache = data.tarjetas || [];
       renderTarjetas();
-      renderStats();
+      renderUsuarios();
+      renderKPIs();
     }
 
     async function cargarLogs() {
-      const limite = document.getElementById('limiteLogs').value || 20;
-      const data = await apiFetch(`/api/logs?limite=${limite}`);
+      const limite = document.getElementById('limiteLogsSelect').value || 20;
+      const data = await apiRequest(`/api/logs?limite=${limite}`);
       logsCache = data.logs || [];
       renderLogs();
-      renderStats();
+      renderKPIs();
+      renderGraficaSvg();
     }
 
-    async function cambiarEstadoTarjeta(uid, nuevoEstado) {
+    async function sincronizarTodo(silencioso = false) {
       try {
-        await apiFetch(`/api/tarjetas/${encodeURIComponent(uid)}/estado`, {
-          method: 'PATCH',
-          body: JSON.stringify({ estado: nuevoEstado })
-        });
-        mostrarAviso(`Tarjeta ${uid} actualizada a ${nuevoEstado}.`, 'ok');
-        await cargarTarjetas();
+        await cargarRoles();
+        await Promise.all([cargarUsuarios(), cargarTarjetas(), cargarLogs()]);
+        if (!silencioso) {
+          mostrarToast('Datos sincronizados correctamente.', 'ok');
+        }
       } catch (err) {
-        mostrarAviso(err.message, 'err');
+        if (!silencioso) {
+          mostrarToast(err.message, 'err');
+        }
       }
     }
 
-    async function asignarUsuarioTarjeta(uid, usuarioIdVal) {
-      try {
-        const usuario_id = usuarioIdVal === '' ? null : Number(usuarioIdVal);
-        await apiFetch(`/api/tarjetas/${encodeURIComponent(uid)}/usuario`, {
-          method: 'PATCH',
-          body: JSON.stringify({ usuario_id })
-        });
-        mostrarAviso(`Asignación de usuario actualizada para ${uid}.`, 'ok');
-        await cargarTarjetas();
-      } catch (err) {
-        mostrarAviso(err.message, 'err');
-      }
-    }
-
-    async function cambiarRolUsuario(id, rolIdVal) {
-      try {
-        const rol_id = rolIdVal === '' ? null : Number(rolIdVal);
-        await apiFetch(`/api/usuarios/${id}/rol`, {
-          method: 'PATCH',
-          body: JSON.stringify({ rol_id })
-        });
-        mostrarAviso(`Rol del usuario #${id} actualizado.`, 'ok');
-        await Promise.all([cargarUsuarios(), cargarLogs()]);
-      } catch (err) {
-        mostrarAviso(err.message, 'err');
-      }
-    }
-
-    async function cambiarEstadoUsuario(id, activo) {
-      try {
-        await apiFetch(`/api/usuarios/${id}/estado`, {
-          method: 'PATCH',
-          body: JSON.stringify({ activo })
-        });
-        mostrarAviso(`Estado del usuario #${id} actualizado.`, 'ok');
-        await cargarUsuarios();
-      } catch (err) {
-        mostrarAviso(err.message, 'err');
-      }
-    }
-
+    // Crear usuario con validación de documento y consentimiento Ley 1581
     document.getElementById('formCrearUsuario').addEventListener('submit', async (e) => {
       e.preventDefault();
-      try {
-        const nombre = document.getElementById('nuevoUsuarioNombre').value.trim();
-        const documentoVal = document.getElementById('nuevoUsuarioDocumento').value.trim();
-        const documento = documentoVal === '' ? null : documentoVal.slice(0, 20);
-        const rolVal = document.getElementById('nuevoUsuarioRol').value;
-        const rol_id = rolVal === '' ? null : Number(rolVal);
-        const activo = Number(document.getElementById('nuevoUsuarioEstado').value);
+      const nombre = document.getElementById('nuevoUsuarioNombre').value.trim();
+      const docRaw = document.getElementById('nuevoUsuarioDocumento').value.trim();
+      const rolVal = document.getElementById('nuevoUsuarioRol').value;
+      const activo = Number(document.getElementById('nuevoUsuarioEstado').value);
+      const consentimiento = document.getElementById('consentimientoHabeas').checked;
 
-        const res = await apiFetch('/api/usuarios', {
+      if (!nombre || !docRaw) {
+        mostrarToast('Nombre y documento son obligatorios.', 'err');
+        return;
+      }
+
+      if (!consentimiento) {
+        mostrarToast('Debes confirmar la autorización de Habeas Data (Ley 1581).', 'warn');
+        return;
+      }
+
+      try {
+        const res = await apiRequest('/api/usuarios', {
           method: 'POST',
-          body: JSON.stringify({ nombre, documento, rol_id, activo })
+          body: JSON.stringify({
+            nombre,
+            documento: docRaw.slice(0, 20),
+            rol_id: rolVal === '' ? null : Number(rolVal),
+            activo
+          })
         });
 
         document.getElementById('nuevoUsuarioNombre').value = '';
         document.getElementById('nuevoUsuarioDocumento').value = '';
         document.getElementById('nuevoUsuarioRol').value = '';
-        mostrarAviso(res.mensaje || 'Usuario creado.', 'ok');
+        document.getElementById('consentimientoHabeas').checked = false;
+
+        mostrarToast(res.mensaje || 'Usuario registrado.', 'ok');
         await cargarUsuarios();
       } catch (err) {
-        mostrarAviso(err.message, 'err');
+        mostrarToast(err.message, 'err');
       }
     });
 
-    document.getElementById('formCrearTarjeta').addEventListener('submit', async (e) => {
-      e.preventDefault();
+    async function cambiarRolUsuario(id, rolVal) {
       try {
-        const uid_rfid = document.getElementById('nuevaTarjetaUid').value.trim().toUpperCase();
-        const userVal = document.getElementById('nuevaTarjetaUsuario').value;
-        const usuario_id = userVal === '' ? null : Number(userVal);
-        const estado = document.getElementById('nuevaTarjetaEstado').value;
-
-        const res = await apiFetch('/api/tarjetas', {
-          method: 'POST',
-          body: JSON.stringify({ uid_rfid, usuario_id, estado })
+        await apiRequest(`/api/usuarios/${id}/rol`, {
+          method: 'PATCH',
+          body: JSON.stringify({ rol_id: rolVal === '' ? null : Number(rolVal) })
         });
-
-        document.getElementById('nuevaTarjetaUid').value = '';
-        mostrarAviso(res.mensaje || 'Tarjeta registrada.', 'ok');
-        await cargarTarjetas();
+        mostrarToast(`Rol del usuario #${id} actualizado.`, 'ok');
+        await Promise.all([cargarUsuarios(), cargarLogs()]);
       } catch (err) {
-        mostrarAviso(err.message, 'err');
-      }
-    });
-
-    async function cargarTodo(silencioso = false) {
-      try {
-        await cargarRoles();
-        await Promise.all([cargarUsuarios(), cargarTarjetas(), cargarLogs()]);
-        if (!silencioso) {
-          ocultarAviso();
-        }
-      } catch (err) {
-        if (!silencioso && sesionActiva) {
-          mostrarAviso(err.message, 'err');
-        }
+        mostrarToast(err.message, 'err');
       }
     }
 
-    loginForm.addEventListener('submit', async (e) => {
+    function confirmarCambioEstadoUsuario(id, nombre, nuevoActivo) {
+      const accion = nuevoActivo === 1 ? 'activar' : 'desactivar';
+      pedirConfirmacion(
+        `${nuevoActivo === 1 ? 'Activar' : 'Desactivar'} usuario`,
+        `¿Confirmas que deseas ${accion} el acceso de "${nombre}"?`,
+        async () => {
+          try {
+            await apiRequest(`/api/usuarios/${id}/estado`, {
+              method: 'PATCH',
+              body: JSON.stringify({ activo: nuevoActivo })
+            });
+            mostrarToast(`Usuario ${nuevoActivo === 1 ? 'activado' : 'desactivado'}.`, 'ok');
+            await cargarUsuarios();
+          } catch (err) {
+            mostrarToast(err.message, 'err');
+          }
+        }
+      );
+    }
+
+    // Registrar tarjeta RFID
+    document.getElementById('formCrearTarjeta').addEventListener('submit', async (e) => {
       e.preventDefault();
-      ocultarLoginError();
-      const key = obtenerApiKey();
-      if (!key) {
-        mostrarLoginError('Ingresa tu clave de acceso.');
+      const uid_rfid = document.getElementById('nuevaTarjetaUid').value.trim().toUpperCase();
+      const usrVal = document.getElementById('nuevaTarjetaUsuario').value;
+      const estado = document.getElementById('nuevaTarjetaEstado').value;
+
+      if (!uid_rfid) {
+        mostrarToast('Ingresa el UID de la tarjeta.', 'err');
         return;
       }
 
       try {
+        const res = await apiRequest('/api/tarjetas', {
+          method: 'POST',
+          body: JSON.stringify({
+            uid_rfid,
+            usuario_id: usrVal === '' ? null : Number(usrVal),
+            estado
+          })
+        });
+
+        document.getElementById('nuevaTarjetaUid').value = '';
+        mostrarToast(res.mensaje || 'Tarjeta registrada.', 'ok');
+        await cargarTarjetas();
+      } catch (err) {
+        mostrarToast(err.message, 'err');
+      }
+    });
+
+    async function asignarUsuarioTarjeta(uid, usrVal) {
+      try {
+        await apiRequest(`/api/tarjetas/${encodeURIComponent(uid)}/usuario`, {
+          method: 'PATCH',
+          body: JSON.stringify({ usuario_id: usrVal === '' ? null : Number(usrVal) })
+        });
+        mostrarToast(`Asignación actualizada para ${uid}.`, 'ok');
+        await cargarTarjetas();
+      } catch (err) {
+        mostrarToast(err.message, 'err');
+      }
+    }
+
+    function confirmarCambioEstadoTarjeta(uid, nuevoEstado) {
+      pedirConfirmacion(
+        `${nuevoEstado === 'Bloqueada' ? 'Bloquear' : 'Activar'} credencial RFID`,
+        `La tarjeta ${uid} pasará a estado "${nuevoEstado}" de forma inmediata en el lector ESP32.`,
+        async () => {
+          try {
+            await apiRequest(`/api/tarjetas/${encodeURIComponent(uid)}/estado`, {
+              method: 'PATCH',
+              body: JSON.stringify({ estado: nuevoEstado })
+            });
+            mostrarToast(`Tarjeta ${uid} marcada como ${nuevoEstado}.`, 'ok');
+            await cargarTarjetas();
+          } catch (err) {
+            mostrarToast(err.message, 'err');
+          }
+        }
+      );
+    }
+
+    /* ========================================================================
+       EXPORTACIÓN DE AUDITORÍA A CSV
+       ======================================================================== */
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const filas = obtenerLogsFiltrados();
+      if (!filas.length) {
+        mostrarToast('No hay registros filtrados para exportar.', 'warn');
+        return;
+      }
+
+      const cabeceras = ['ID', 'Fecha_Hora', 'UID_Leido', 'Usuario', 'Rol', 'Resultado', 'Detalle'];
+      const lineas = filas.map((l) => [
+        l.id,
+        `"${l.fecha_hora || ''}"`,
+        `"${l.uid_leido || ''}"`,
+        `"${(l.usuario_nombre || 'Desconocido').replace(/"/g, '""')}"`,
+        `"${(l.nombre_rol || '-').replace(/"/g, '""')}"`,
+        `"${l.resultado || ''}"`,
+        `"${(l.motivo_detalle || '').replace(/"/g, '""')}"`
+      ].join(','));
+
+      const csv = '\uFEFF' + [cabeceras.join(','), ...lineas].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `accessguard_logs_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarToast(`Exportados ${filas.length} registros a CSV.`, 'ok');
+    });
+
+    /* ========================================================================
+       SIMULADOR DE ESCANEO HARDWARE (SOLO EN MODO DEMO)
+       ======================================================================== */
+    document.getElementById('simScanBtn').addEventListener('click', async () => {
+      if (!modoDemo) return;
+      const poolUids = [...demoStore.tarjetas.map((t) => t.uid_rfid), 'FF12A90C'];
+      const uid = poolUids[Math.floor(Math.random() * poolUids.length)];
+      const tar = demoStore.tarjetas.find((t) => t.uid_rfid === uid);
+
+      let resultado = 'Permitido';
+      let motivo = '';
+      let usuario_id = null;
+      let usuario_nombre = null;
+      let nombre_rol = null;
+
+      if (!tar) {
+        resultado = 'Denegado_Desconocida';
+        motivo = 'UID no registrado en tarjetas_rfid';
+      } else if (tar.estado !== 'Activa') {
+        resultado = 'Denegado_Bloqueada';
+        motivo = `Tarjeta en estado ${tar.estado}`;
+        usuario_id = tar.usuario_id;
+        usuario_nombre = tar.usuario_nombre;
+      } else if (tar.usuario_id && Number(tar.usuario_activo) === 0) {
+        resultado = 'Denegado_Bloqueada';
+        motivo = `Usuario inactivo (${tar.usuario_nombre})`;
+        usuario_id = tar.usuario_id;
+        usuario_nombre = tar.usuario_nombre;
+      } else {
+        usuario_id = tar.usuario_id;
+        usuario_nombre = tar.usuario_nombre || 'Usuario';
+        const uObj = demoStore.usuarios.find((u) => u.id === usuario_id);
+        nombre_rol = uObj ? uObj.nombre_rol : null;
+        motivo = `Acceso concedido a ${usuario_nombre}`;
+      }
+
+      const nuevoId = demoStore.logs.length ? Math.max(...demoStore.logs.map((l) => l.id)) + 1 : 1;
+      demoStore.logs.unshift({
+        id: nuevoId,
+        uid_leido: uid,
+        usuario_id,
+        usuario_nombre,
+        nombre_rol,
+        resultado,
+        motivo_detalle: motivo,
+        fecha_hora: new Date().toISOString()
+      });
+
+      await cargarLogs();
+      mostrarToast(`ESP32 leyó ${uid}: ${resultado}`, resultado === 'Permitido' ? 'ok' : 'err');
+    });
+
+    /* ========================================================================
+       SESIÓN, INACTIVIDAD Y LOGIN
+       ======================================================================== */
+    function iniciarSesionUI(etiquetaAdmin, esDemo) {
+      modoDemo = esDemo;
+      sesionActiva = true;
+      segundosInactividad = INACTIVITY_LIMIT_SEC;
+
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('sessionSubtitle').textContent = `Operador: ${etiquetaAdmin} • ${esDemo ? 'Entorno Simulado' : 'Servidor en Producción'}`;
+
+      const envDot = document.getElementById('envDot');
+      const envText = document.getElementById('envModeText');
+      const simBtn = document.getElementById('simScanBtn');
+
+      if (esDemo) {
+        envDot.className = 'dot-demo';
+        envText.textContent = 'Modo Demo';
+        simBtn.classList.remove('hidden');
+      } else {
+        envDot.className = 'dot-live';
+        envText.textContent = 'Producción API';
+        simBtn.classList.add('hidden');
+      }
+
+      cambiarVista('resumen');
+    }
+
+    function cerrarSesion(mensajeError = '') {
+      sesionActiva = false;
+      modoDemo = false;
+      sessionStorage.removeItem(STORAGE_KEY);
+      document.getElementById('apiKeyInput').value = '';
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+
+      const alertBox = document.getElementById('loginAlert');
+      if (mensajeError) {
+        alertBox.textContent = mensajeError;
+        alertBox.classList.remove('hidden');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('togglePassBtn').addEventListener('click', () => {
+      const inp = document.getElementById('apiKeyInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById('loginAlert');
+      alertBox.classList.add('hidden');
+
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (!key) return;
+
+      try {
+        modoDemo = false;
         await cargarRoles();
         sessionStorage.setItem(STORAGE_KEY, key);
-        const adminVal = loginAdminName.value.trim();
-        if (adminVal) {
-          sessionStorage.setItem(STORAGE_ADMIN, adminVal);
-        } else {
-          sessionStorage.removeItem(STORAGE_ADMIN);
-        }
-        sesionActiva = true;
-        mostrarPantallaDashboard();
+        const adminVal = document.getElementById('adminNameInput').value.trim() || 'Administrador';
+        sessionStorage.setItem(STORAGE_ADMIN, adminVal);
+
+        iniciarSesionUI(adminVal, false);
         await Promise.all([cargarUsuarios(), cargarTarjetas(), cargarLogs()]);
       } catch (err) {
-        if (loginView.classList.contains('hidden')) {
-          mostrarAviso(err.message, 'err');
-        } else if (!loginError.classList.contains('show')) {
-          mostrarLoginError(err.message || 'No se pudo iniciar sesión.');
-        }
+        alertBox.textContent = err.message || 'No se pudo autenticar contra el servidor.';
+        alertBox.classList.remove('hidden');
       }
     });
 
-    document.getElementById('cerrarSesionBtn').addEventListener('click', () => {
-      ocultarAviso();
-      mostrarPantallaLogin();
+    document.getElementById('enterDemoBtn').addEventListener('click', async () => {
+      const adminVal = document.getElementById('adminNameInput').value.trim() || 'Ing. Administrador (Demo)';
+      iniciarSesionUI(adminVal, true);
+      await sincronizarTodo(true);
+      mostrarToast('Modo Demo activo. Prueba simular escaneos RFID o crear registros.', 'warn');
     });
 
-    document.getElementById('refrescarTodoBtn').addEventListener('click', () => cargarTodo(false));
-    document.getElementById('btnRecargarUsuarios').addEventListener('click', () => cargarUsuarios().catch((e) => mostrarAviso(e.message, 'err')));
-    document.getElementById('btnRecargarTarjetas').addEventListener('click', () => cargarTarjetas().catch((e) => mostrarAviso(e.message, 'err')));
-    document.getElementById('limiteLogs').addEventListener('change', () => cargarLogs().catch((e) => mostrarAviso(e.message, 'err')));
-    document.getElementById('filtroTexto').addEventListener('input', renderLogs);
-    document.getElementById('filtroResultado').addEventListener('change', renderLogs);
+    document.getElementById('logoutBtn').addEventListener('click', () => cerrarSesion());
+    document.getElementById('refreshAllBtn').addEventListener('click', () => sincronizarTodo(false));
+    document.getElementById('reloadUsuariosBtn').addEventListener('click', () => cargarUsuarios().then(() => mostrarToast('Usuarios actualizados')));
+    document.getElementById('reloadTarjetasBtn').addEventListener('click', () => cargarTarjetas().then(() => mostrarToast('Tarjetas actualizadas')));
 
+    // Listeners de filtros en tiempo real
+    document.getElementById('buscarUsuarioInput').addEventListener('input', renderUsuarios);
+    document.getElementById('filtroUsuarioEstado').addEventListener('change', renderUsuarios);
+    document.getElementById('buscarTarjetaInput').addEventListener('input', renderTarjetas);
+    document.getElementById('filtroTarjetaEstado').addEventListener('change', renderTarjetas);
+    document.getElementById('filtroLogTexto').addEventListener('input', renderLogs);
+    document.getElementById('filtroLogResultado').addEventListener('change', renderLogs);
+    document.getElementById('limiteLogsSelect').addEventListener('change', () => cargarLogs());
+
+    // Reiniciar contador de inactividad con actividad del usuario
+    ['click', 'keydown', 'mousemove'].forEach((ev) => {
+      window.addEventListener(ev, () => {
+        if (sesionActiva) segundosInactividad = INACTIVITY_LIMIT_SEC;
+      }, { passive: true });
+    });
+
+    // Temporizador de 1 segundo para cierre por inactividad
     setInterval(() => {
-      const auto = document.getElementById('autoRefresh').checked;
-      if (auto && sesionActiva && obtenerApiKey()) {
-        cargarTodo(true);
+      if (!sesionActiva) return;
+      segundosInactividad--;
+      const min = String(Math.floor(Math.max(0, segundosInactividad) / 60)).padStart(2, '0');
+      const sec = String(Math.max(0, segundosInactividad) % 60).padStart(2, '0');
+      document.getElementById('inactivityCountdown').textContent = `${min}:${sec}`;
+
+      if (segundosInactividad <= 0) {
+        cerrarSesion('Sesión cerrada automáticamente por 15 minutos de inactividad.');
+      }
+    }, 1000);
+
+    // Auto-sincronización cada 5 segundos
+    setInterval(() => {
+      const auto = document.getElementById('autoRefreshCheck').checked;
+      if (auto && sesionActiva) {
+        sincronizarTodo(true);
       }
     }, 5000);
-
-    // Si se recarga la página, vuelve a pedir login limpio
-    mostrarPantallaLogin();
   </script>
 </body>
 </html>
