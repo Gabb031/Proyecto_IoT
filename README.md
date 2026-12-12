@@ -26,7 +26,7 @@ El montaje físico reúne el microcontrolador ESP32, el lector RFID-RC522, una p
 | **RFID-RC522** | Lectura de tarjetas y llaveros RFID 13.56 MHz | `SDA/SS: 5`, `RST: 4`, `SCK: 18`, `MOSI: 23`, `MISO: 19`, `3.3V` | ![Detalle lector RFID](img/img_rfid.jpg) |
 | **LCD 16x2 I2C** | Mensajes de estado en sitio (`Acercar Tarjeta`, `Acceso Concedido`, errores) | `SDA: 21`, `SCL: 22` (`0x27`) | ![Detalle pantalla LCD](img/img_lcd.jpg) |
 | **Módulo Relé** | Activación de chapa, electroimán o indicador de apertura | `IN: 26` | ![Detalle módulo relé](img/img_rele.jpg) |
-| **Buzzer** | Señal sonora de inicio, confirmación o alerta de acceso denegado | `PIN: 25` | — |
+| **Buzzer** | Señal sonora de inicio, confirmación o alerta de acceso denegado | `PIN: 25` | ![Detalle buzzer](img/img_buzzer.jpg) |
 
 ### Diagrama y Cableado Real
 
